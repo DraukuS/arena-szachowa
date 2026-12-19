@@ -1,5 +1,5 @@
 // Zapisuje całą grę w telefonie. Po zmianie plików zmień numer w V, żeby telefony pobrały nową wersję.
-const V = 'arena-8919406f';
+const V = 'arena-1d32abb9';
 const FILES = [
   "./",
   "analiza.js",

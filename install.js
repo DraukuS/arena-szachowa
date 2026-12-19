@@ -1,5 +1,10 @@
 // Praca bez internetu i przycisk instalacji.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+{
+  const p = document.createElement('p'); p.id = 's-off'; p.textContent = 'Zapisuję grę do użycia bez internetu…';
+  document.querySelector('#d-set form').lastElementChild.before(p);
+  const bad = () => { p.textContent = 'W tej przeglądarce gra wymaga internetu.'; };
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(bad); navigator.serviceWorker.ready.then(() => { p.textContent = 'Gra jest zapisana i działa bez internetu.'; }); } else bad();
+}
 {
   const b = document.getElementById('b-inst'); let ev = null;
   const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -10,7 +15,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   b.onclick = async () => {
     if (ev) { ev.prompt(); await ev.userChoice; ev = null; b.hidden = true; return; }
     const d = document.createElement('dialog');
-    d.innerHTML = '<h2>Instalacja na iPhonie</h2><p style="margin:12px 0">Otwórz stronę w Safari, dotknij przycisku Udostępnij, a potem wybierz „Do ekranu początkowego”.</p><button class="hot">Gotowe</button>';
+    d.innerHTML = '<h2>Instalacja na iPhonie</h2><p style="margin:12px 0">W Safari dotknij przycisku Udostępnij (kwadrat ze strzałką w górę, czasem schowany pod trzema kropkami). Przewiń listę i wybierz „Do ekranu początkowego”, potem „Dodaj”.</p><button class="hot">Gotowe</button>';
     document.body.append(d); d.querySelector('button').onclick = () => d.remove(); d.showModal();
   };
 }
