@@ -39,7 +39,7 @@ const FX = (() => {
   const cv = $('cv'), c = cv.getContext('2d'), fv = $('fx'), g = fv.getContext('2d'), wrap = $('wrap'), box = $('box');
   let W = 0, C = 0, PAD = 0, dpr = 1, fd = 1, flip = false, bimg, spr = {}, raf = 0, last = 0, ts = 1, slow = 1, stopT = 0, trauma = 0, now = 0, dirty = true, pulse = 0, dragP = null;
   const tw = [], parts = [], rip = [];
-  const st = { pcs: [], last: null, sel: -1, dots: [], check: -1, arrows: [], decals: [], badge: null, cur: -1, coords: true, mark: null };
+  const st = { pcs: [], last: null, sel: -1, dots: [], check: -1, arrows: [], decals: [], badge: null, cur: -1, coords: true, mark: null, pre: [], predots: false, ua: [], um: [] }; // pre: zaplanowane ruchy, ua/um: strzałki i pola gracza
   const cfg = { pow: 1, style: 'own' };
   const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
   const E = { out: x => 1 - (1 - x) ** 3, in: x => x * x * x, io: x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2, back: x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2, lin: x => x };
@@ -74,7 +74,7 @@ const FX = (() => {
   async function slowmo(k, ms) { if (cfg.pow < 1) return; ts = k; await new Promise(r => setTimeout(r, ms)); for (let i = 1; i <= 8; i++) { ts = k + (1 - k) * i / 8; await new Promise(r => setTimeout(r, 25)); } ts = 1; }
 
   function frame(t) {
-    const rd = Math.min(40, t - last); last = t; now = t; raf = 0; let dt = rd * ts * slow;
+    const rd = Math.max(0, Math.min(40, t - last)); last = t; now = t; raf = 0; let dt = rd * ts * slow;
     if (stopT > 0) { stopT -= rd; dt = 0; }
     for (let i = 0; i < tw.length; i++) { const w = tw[i]; w.t += dt; const k = Math.min(1, w.t / w.ms); w.fn(w.ease(k), k); if (k >= 1) { tw.splice(i--, 1); w.r(); } }
     const s = dt / 1000;
@@ -89,7 +89,7 @@ const FX = (() => {
   // ---------- plansza ----------
   const off = (x, y) => { let o = 0; for (const r of rip) { const d = Math.hypot(x - r.x, y - r.y) / C, u = r.t * r.v - d; if (u > 0 && u < 2.4) o -= Math.sin(u / 2.4 * Math.PI) * r.a * C * Math.max(0, 1 - d / r.d); } return o; };
   const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
-  function draw() {
+  function draw() { if (!bimg) return;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, W);
     c.drawImage(bimg, 0, 0, W, W);
     if (rip.length) {
@@ -99,6 +99,8 @@ const FX = (() => {
     const tile = (s, col, a) => { const [x, y] = pq(s); c.globalAlpha = a; c.fillStyle = col; c.fillRect(x - C / 2 + .5, y - C / 2 + .5 + off(x, y), C - 1, C - 1); c.globalAlpha = 1; };
     if (st.last) for (const s of st.last) tile(s, '#ffcf3d', .68);
     if (st.mark) for (const m of st.mark) tile(m[0], m[1], .7);
+    for (const m of st.um) tile(m, '#ff9d4d', .72);
+    for (const q of st.pre) { tile(q.a, '#e8503a', .5); tile(q.z, '#e8503a', .68); }
     for (const d of st.decals) decal(d);
     if (st.check >= 0) { const [x, y] = pq(st.check), gr = c.createRadialGradient(x, y, 0, x, y, C * .72); const k = .8 + (pulse ? Math.sin(now / 70) * .2 : 0); gr.addColorStop(0, `rgba(255,40,20,${k})`); gr.addColorStop(1, 'rgba(255,40,20,0)'); c.fillStyle = gr; c.fillRect(x - C / 2, y - C / 2, C, C); }
     if (st.sel >= 0) tile(st.sel, '#63f0d8', .55);
@@ -106,10 +108,12 @@ const FX = (() => {
       c.font = `800 ${Math.max(13, PAD * .78)}px "Alegreya Sans",sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#f3e6c6';
       for (let i = 0; i < 8; i++) { const q = PAD + (i + .5) * C, n = flip ? i + 1 : 8 - i, l = 'abcdefgh'[flip ? 7 - i : i]; c.fillText(n, PAD * .5, q); c.fillText(n, W - PAD * .5, q); c.fillText(l, q, W - PAD * .5); }
     }
-    for (const m of st.dots) { const [x, y] = pq(to(m)), cap = at(to(m)) || flag(m) === 2; c.globalAlpha = .9; c.beginPath(); if (cap) { c.strokeStyle = '#0b262d'; c.lineWidth = C * .14; c.arc(x, y, C * .41, 0, 7); c.stroke(); c.strokeStyle = '#ff5f40'; c.lineWidth = C * .085; c.stroke(); } else { c.fillStyle = '#0b262d'; c.arc(x, y, C * .185, 0, 7); c.fill(); c.fillStyle = '#63f0d8'; c.beginPath(); c.arc(x, y, C * .135, 0, 7); c.fill(); } c.globalAlpha = 1; }
+    for (const m of st.dots) { const [x, y] = pq(to(m)), cap = !st.predots && (at(to(m)) || flag(m) === 2); c.globalAlpha = .9; c.beginPath(); if (cap) { c.strokeStyle = '#0b262d'; c.lineWidth = C * .14; c.arc(x, y, C * .41, 0, 7); c.stroke(); c.strokeStyle = '#ff5f40'; c.lineWidth = C * .085; c.stroke(); } else { c.fillStyle = '#0b262d'; c.arc(x, y, C * .185, 0, 7); c.fill(); c.fillStyle = st.predots ? '#ff8f78' : '#63f0d8'; c.beginPath(); c.arc(x, y, C * .135, 0, 7); c.fill(); } c.globalAlpha = 1; }
     if (st.cur >= 0 && document.activeElement === cv && cv.matches(':focus-visible')) { const [x, y] = pq(st.cur); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(x - C / 2 + 2, y - C / 2 + 2, C - 4, C - 4); }
-    const L = st.pcs.slice().sort((a, b) => (a.z > .05) - (b.z > .05) || vr(a.r) - vr(b.r)); for (const p of L) if (p !== dragP) drawP(p); if (dragP) drawP(dragP);
-    for (const a of st.arrows) arrow(a);
+    const L = st.pcs.slice().sort((a, b) => (a.z > .05) - (b.z > .05) || vr(a.r) - vr(b.r)); for (const p of L) if (p !== dragP) drawP(p); 
+    for (let i = 0; i < st.pre.length; i++) { const q = st.pre[i]; if (st.pre.slice(i + 1).some(n => n.a === q.z)) continue; const [x, y] = pq(q.z), s = C * 1.14; c.globalAlpha = .82; c.drawImage(sprite(q.p), x - s / 2, y + C * .43 - s * .91 - (q.z === st.sel ? C * .1 : 0), s, s); c.globalAlpha = 1; if (st.pre.length > 1) { c.fillStyle = Art.INK; c.beginPath(); c.arc(x - C * .34, y - C * .34, C * .16, 0, 7); c.fill(); c.fillStyle = '#ffb3a1'; c.font = `800 ${C * .24}px "Alegreya Sans",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x - C * .34, y - C * .33); } }
+    if (dragP) drawP(dragP);
+    for (const a of st.arrows) arrow(a); for (const a of st.ua) arrow({ ...a, col: '#ff9d4d' });
     if (st.badge) { const b = st.badge, [x, y] = pq(b.sq), q = RATE[b.k]; const bx = Math.min(W - C * .27, x + C * .36), by = Math.max(C * .27, y - C * .36), r = C * .28 * b.s; if (r > 0) { c.fillStyle = Art.INK; c.beginPath(); c.arc(bx, by, r * 1.17, 0, 7); c.fill(); c.fillStyle = q.c; c.beginPath(); c.arc(bx, by, r, 0, 7); c.fill(); c.fillStyle = Art.INK; c.font = `800 ${r * 1.35}px "Alegreya Sans",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.g, bx, by + r * .07); } }
   }
   function drawP(p) {
@@ -117,7 +121,7 @@ const FX = (() => {
     if (p === dragP) { x = p.dx; y = p.dy - C * .15; z = .35; } else if (p.sq === st.sel && !p.dead) z += .13 + Math.sin(now / 190) * .04;
     const o = off(x, y), foot = y + C * .43;
     c.globalAlpha = .34 * p.a * (p.cut ? 1 - p.cut : 1) / (1 + z); c.fillStyle = '#04161a'; c.beginPath(); c.ellipse(x + C * .04, foot - C * .02 + o, C * .33 * p.sx, C * .11, 0, 0, 7); c.fill();
-    c.globalAlpha = p.a; c.save(); c.translate(x, foot + o - z * C * .62); c.rotate(p.rot); const k = 1 + z * .1; c.scale(p.sx * k, p.sy * k);
+    c.globalAlpha = p.a * (p !== dragP && !p.dead && st.pre.some(q => q.a === p.sq) ? .28 : 1); c.save(); c.translate(x, foot + o - z * C * .62); c.rotate(p.rot); const k = 1 + z * .1; c.scale(p.sx * k, p.sy * k);
     if (p.cut) { const h = s * (1 - p.cut); c.beginPath(); c.moveTo(-s / 2, s * .1); for (let i = 0; i <= 8; i++) c.lineTo(-s / 2 + s * i / 8, -h + Math.sin(i * 2.1 + now / 60) * s * .05); c.lineTo(s / 2, s * .1); c.clip(); }
     c.drawImage(sprite(p.p, p.tint), -s / 2, -s * .91, s, s); c.restore(); c.globalAlpha = 1;
   }
@@ -213,7 +217,7 @@ const FX = (() => {
   const trail = p => { if (cfg.pow && R() < .8) { const [x, y] = px(p.f, p.r); add({ k: 'gh', im: sprite(p.p), x, y: y + C * .43 - p.z * C * .62, m: .2 }); } };
   const settle = p => { if (!cfg.pow) return Promise.resolve(); return tween(170, k => { const s = Math.sin(k * Math.PI) * (1 - k * .4); p.sx = 1 + s * .2; p.sy = 1 - s * .2; }).then(() => { p.sx = p.sy = 1; }); };
   const rest = (p, s) => { p.f = s & 7; p.r = s >> 4; p.z = p.rot = 0; p.sx = p.sy = p.a = 1; p.tint = ''; };
-  function clear() { st.sel = -1; st.dots = []; st.arrows = []; st.badge = null; st.mark = null; st.check = -1; }
+  function clear() { st.sel = -1; st.dots = []; st.predots = false; st.arrows = []; st.badge = null; st.mark = null; st.check = -1; }
   async function walk(p, z, drag) {
     const f0 = p.f, r0 = p.r, F = z & 7, Q = z >> 4, d = Math.hypot(F - f0, Q - r0), kn = (p.p & 7) === 2, pw = cfg.pow; p.sq = z;
     if (drag) { p.f = F; p.r = Q; if (pw) await tween(90, k => { p.z = .35 * (1 - k); }, E.in); }
@@ -292,7 +296,7 @@ const FX = (() => {
   async function wrong(s) { Snd.play('zle'); shake(.35); st.mark = [[s, '#ff4a38']]; const [x, y] = pq(s); if (cfg.pow) { ring(x, y, '#ff4a38', 1.3); full('#ff2a1a', .14, .3); } await wait(320); st.mark = null; touch(); }
   function right(s, n = 1) { const [x, y] = pq(s); Snd.play('dobrze'); st.mark = [[s, '#63f0d8']]; if (cfg.pow) { ring(x, y, '#63f0d8', 1.2 + n * .1, .4); sparks(x, y, 10 + n * 2, ['#63f0d8', '#ffffff', '#ffd75e'], { v: 7 + n * .5 }); ripple(x, y, .05 + Math.min(.12, n * .008), 3); } touch(); }
   function set(pos, o = {}) {
-    tw.length = 0; ts = 1; clear(); st.last = o.last || null; if (!o.keep) st.decals = []; st.pcs = [];
+    tw.length = 0; ts = 1; clear(); st.last = o.last || null; if (!o.keep) st.decals = []; st.pcs = []; st.ua = []; st.um = []; st.pre = [];
     for (let s = 0; s < 120; s++) if (!(s & 136) && pos.b[s]) st.pcs.push({ p: pos.b[s], sq: s, f: s & 7, r: s >> 4, z: 0, sx: 1, sy: 1, rot: 0, a: 1, tint: '', cut: 0 });
     if (o.drop && cfg.pow) for (const p of st.pcs) { p.a = 0; const w = (vf(p.f) + (p.p & 8 ? 7 - p.r : p.r) * 1.5) * 32; wait(w).then(() => tween(250, (k, t) => { p.a = Math.min(1, t * 4); p.z = 2.4 * (1 - k); }, E.in)).then(() => { rest(p, p.sq); const [x, y] = px(p.f, p.r); puff(x, y + C * .34, 2, '#e8dcba', { o: .35, m: .4 }); settle(p); if ((p.f & 1) === 0) Snd.play('step'); if ((p.p & 7) > 3) shake(.06); }); }
     touch();

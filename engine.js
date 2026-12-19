@@ -325,8 +325,8 @@ const Chess = (() => {
   }
   const LV = [{ d: 1, n: 240, r: .22 }, { d: 1, n: 95, r: .06 }, { d: 2, n: 55, r: .02 }, { d: 3, n: 28, r: 0 }, { t: 450, d: 5 }, { t: 1500, d: 30 }];
   const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) / .707; };
-  function bot(p, lv) {
-    const c = LV[lv], ms = p.moves(); if (c.t) return search(p, { time: c.t, depth: c.d });
+  function bot(p, lv, cap = 1e9) {
+    const c = LV[lv], ms = p.moves(); if (c.t) return search(p, { time: Math.min(c.t, cap), depth: c.d });
     if (Math.random() < c.r) return { move: ms[Math.random() * ms.length | 0], score: 0 };
     nodes = 0; stop = false; tEnd = Infinity; KIL = new Int32Array(160); HIS = new Int32Array(2048);
     let best = -1e9, bm = ms[0];
@@ -335,7 +335,7 @@ const Chess = (() => {
   }
   function job(j) {
     const p = new Pos(j.fen); for (const m of j.line || []) p.make(m);
-    if (j.k === 'bot') return bot(p, j.lv);
+    if (j.k === 'bot') return bot(p, j.lv, j.cap);
     if (j.k === 'one') { const r = search(p, { time: j.time, depth: Math.max(2, j.depth), only: [j.move] }); return r; }
     const r = search(p, { time: j.time, depth: j.depth });
     if (j.second) { const rest = p.moves().filter(m => m !== r.move); if (rest.length) r.second = search(p, { time: j.time * .6, depth: Math.max(1, r.depth), only: rest }); }

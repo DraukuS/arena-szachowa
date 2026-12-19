@@ -82,7 +82,9 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 .pan{background:var(--pan);border:2px solid var(--ink);border-radius:13px;padding:12px;display:grid;gap:10px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
 .btns button{padding:6px 8px}
-.q4{grid-template-columns:1fr 1fr}
+.q4{grid-template-columns:1fr 1fr}.q6{grid-template-columns:repeat(3,minmax(0,1fr))}.q6 button{padding:6px 2px}
+button.draw[aria-pressed=true]{background:#ff9d4d;color:var(--ink);box-shadow:0 4px 0 #a85a1f}
+.clk{flex:none;text-decoration:none;font-weight:800;font-size:19px;line-height:1;padding:5px 9px;border-radius:7px;background:var(--pan);color:var(--dim);font-variant-numeric:tabular-nums lining-nums}.clk.on{background:var(--bone);color:var(--ink)}.clk.low{background:var(--hot);color:#200a04}
 #coach{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;min-height:68px}
 #coach .ic{grid-row:span 2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 22px/1 var(--f);color:var(--ink);background:var(--sea);border:3px solid var(--ink)}
 #coach strong{font-size:18px;line-height:1.15;align-self:end}#coach p{align-self:start;line-height:1.3;color:#dfe9df}
@@ -95,10 +97,10 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 </nav>
 <main>
 <section id="stage" aria-label="Plansza">
-<div class="row" id="r-top"><b></b><i></i><div class="cap"></div></div>
+<div class="row" id="r-top"><b></b><i></i><div class="cap"></div><u class="clk" hidden></u></div>
 <div id="eval" role="img" aria-label="Ocena pozycji"><i></i></div>
 <div id="box"><div id="wrap"><canvas id="cv" tabindex="0" aria-label="Szachownica. Strzałki wybierają pole, Enter zaznacza figurę i wykonuje ruch."></canvas></div></div>
-<div class="row" id="r-bot"><b></b><i></i><div class="cap"></div></div>
+<div class="row" id="r-bot"><b></b><i></i><div class="cap"></div><u class="clk" hidden></u></div>
 </section>
 <section id="side">
 <div class="pan" id="coach" aria-live="polite"></div>
@@ -114,7 +116,9 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 .big{font:800 46px/1 var(--g)}
 </style>
 <div class="pan" id="p-gra">
-<div class="btns q4"><button id="g-undo">Cofnij</button><button id="g-hint">Podpowiedź</button><button id="g-flip">Obróć</button><button id="g-new" class="hot">Nowa partia</button></div>
+<div class="btns q6" id="g-btn"><button id="g-undo">Cofnij</button><button id="g-hint">Podpowiedź</button><button id="g-plan">Planuj</button><button class="draw dark" aria-pressed="false">Rysuj</button><button id="g-flip" class="dark">Obróć</button><button id="g-new" class="hot">Nowa partia</button></div>
+<div id="g-pre" hidden style="display:flex;gap:10px;align-items:center"><p style="flex:1"></p><button id="g-prex" class="dark">Odwołaj</button></div>
+<div class="btns q4" id="p-btn" hidden><button id="p-play" class="hot">Zagraj plan</button><button id="p-chk">Sprawdź silnikiem</button><button id="p-undo">Cofnij krok</button><button id="p-end" class="dark">Zakończ plan</button></div>
 <div id="g-rep" hidden></div>
 <div class="hd"><h2 id="g-open">Przebieg partii</h2><button id="g-prev" class="dark" aria-label="Poprzedni ruch">‹</button><button id="g-next" class="dark" aria-label="Następny ruch">›</button></div>
 <div id="mv" class="mv"></div>
@@ -154,7 +158,7 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 <div id="a-lines"><div class="hd"><h2>Silnik</h2><span id="a-dep" style="color:var(--dim)"></span></div><div class="ln" id="a-ln" style="margin-top:8px"></div></div>
 <div class="hd"><h2 id="a-open">Przebieg partii</h2></div><div id="a-mv" class="mv"></div>
 <div id="a-sum"></div>
-<div class="btns"><button id="a-flip">Obróć planszę</button><button id="a-new" class="dark">Inna partia</button></div>
+<div class="btns"><button class="draw dark" aria-pressed="false">Rysuj</button><button id="a-flip">Obróć planszę</button><button id="a-new" class="dark">Inna partia</button></div>
 </div>
 </div>
 
@@ -167,7 +171,7 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 </style>
 <div class="pan" id="p-zad" hidden>
 <div class="chips" id="z-cat"></div>
-<div class="btns"><button id="z-hint">Podpowiedź</button><button id="z-show">Pokaż ruch</button><button id="z-next" class="hot">Następne</button></div>
+<div class="btns"><button id="z-hint">Podpowiedź</button><button id="z-show">Pokaż ruch</button><button id="z-next" class="hot">Następne</button><button class="draw dark" aria-pressed="false">Rysuj</button></div>
 <div class="two"><div><b id="z-str">0</b>seria</div><div><b id="z-best">0</b>najlepsza seria</div></div>
 </div>
 
@@ -196,7 +200,9 @@ main{max-width:1180px;margin:auto;padding:0 8px 24px;display:grid;gap:10px}
 <li><span class="k t"><i></i></span>Tu figura może wejść</li>
 <li><span class="k t"><i class="c"></i></span>Tu figura może zbić</li>
 <li><span class="k t" style="background:#ffcf3d"></span>Ostatni ruch: skąd i dokąd</li>
-<li><span class="k t" style="background:#ff3a20"></span>Król jest szachowany</li></ul>
+<li><span class="k t" style="background:#ff3a20"></span>Król jest szachowany</li>
+<li><span class="k t" style="background:#b86a5c"></span>Premove, czyli ruch zaplanowany na turę przeciwnika. Dotknij pustego pola, żeby go odwołać</li>
+<li><span class="k t" style="background:#ff9d4d"></span>Twoje strzałki i pola. Na komputerze rysujesz prawym przyciskiem myszy, na telefonie przez Rysuj</li></ul>
 <h3>Ocena Twojego ruchu</h3><ul id="leg-r"></ul>
 <h3>Zapis ruchów</h3><p>K król, H hetman, W wieża, G goniec, S skoczek. Pion nie ma litery. Znak x to zbicie, + szach, # mat, O-O krótka roszada, O-O-O długa.</p>
 </details>
@@ -220,6 +226,7 @@ select,input[type=text]{width:100%;min-height:46px;font-size:16px;padding:6px 10
 <dialog id="d-new"><form method="dialog"><h2>Nowa partia</h2>
 <div><h3>Przeciwnik</h3><div class="opt" id="n-lv"></div></div>
 <div><h3>Grasz</h3><div class="opt"><label><input type="radio" name="n-c" id="n-w" value="w" checked>Białymi</label><label><input type="radio" name="n-c" id="n-b" value="b">Czarnymi</label><label><input type="radio" name="n-c" id="n-r" value="r">Losowo</label></div></div>
+<div><h3>Zegar</h3><div class="opt" id="n-tc"></div></div>
 <div><h3><label for="n-st">Pozycja startowa</label></h3><select id="n-st"><option value="">Zwykła partia</option><option value="Q">Końcówka: król i hetman</option><option value="RR">Końcówka: dwie wieże</option><option value="R">Końcówka: król i wieża</option><option value="BB">Końcówka: dwa gońce</option><option value="P">Końcówka: pion do przemiany</option><option value="fen">Własna pozycja (FEN)</option></select></div>
 <div id="n-fw" hidden><h3><label for="n-fen">Pozycja FEN</label></h3><input type="text" id="n-fen" autocomplete="off" spellcheck="false"><p class="err" id="n-err" hidden>Ta pozycja jest nieprawidłowa. Sprawdź zapis FEN.</p></div>
 <div class="btns"><button type="button" class="dark" data-x>Anuluj</button><button type="button" id="n-ok" class="hot">Graj</button></div>
@@ -227,7 +234,7 @@ select,input[type=text]{width:100%;min-height:46px;font-size:16px;padding:6px 10
 <dialog id="d-set"><form method="dialog"><h2>Ustawienia</h2>
 <div><h3>Moc efektów</h3><div class="opt" id="s-pow"><label><input type="radio" name="s-p" id="s-p2" value="1">Pełna</label><label><input type="radio" name="s-p" id="s-p1" value="0.45">Lekka</label><label><input type="radio" name="s-p" id="s-p0" value="0">Wyłączone</label></div></div>
 <div><h3>Styl zbijania</h3><div class="chips" id="s-style"></div></div>
-<div><label class="sw"><input type="checkbox" id="s-snd">Dźwięk</label><label class="sw"><input type="checkbox" id="s-coach">Trener ocenia moje ruchy</label><label class="sw"><input type="checkbox" id="s-eval">Pasek oceny pozycji</label></div>
+<div><label class="sw"><input type="checkbox" id="s-snd">Dźwięk</label><label class="sw"><input type="checkbox" id="s-coach">Trener ocenia moje ruchy</label><label class="sw"><input type="checkbox" id="s-eval">Pasek oceny pozycji</label><label class="sw"><input type="checkbox" id="s-pre">Premove: ruch z wyprzedzeniem</label></div>
 <div class="btns"><button type="button" class="hot" data-x>Gotowe</button></div>
 </form></dialog>
 <dialog id="d-pro"><h2>Przemiana piona</h2><div class="opt" style="margin-top:14px"></div></dialog>
